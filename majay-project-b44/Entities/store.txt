@@ -1,0 +1,83 @@
+{
+  "name": "Store",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nom de la boutique"
+    },
+    "slug": {
+      "type": "string",
+      "description": "URL unique de la boutique"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description de la boutique"
+    },
+    "logo_url": {
+      "type": "string",
+      "description": "URL du logo"
+    },
+    "cover_url": {
+      "type": "string",
+      "description": "URL de la banni\u00e8re"
+    },
+    "whatsapp_number": {
+      "type": "string",
+      "description": "Num\u00e9ro WhatsApp du vendeur"
+    },
+    "telegram_username": {
+      "type": "string",
+      "description": "Username Telegram"
+    },
+    "location": {
+      "type": "string",
+      "description": "Ville/Quartier"
+    },
+    "subscription_plan": {
+      "type": "string",
+      "enum": [
+        "simple",
+        "pro",
+        "entreprise"
+      ],
+      "default": "simple",
+      "description": "Plan d'abonnement"
+    },
+    "subscription_expires_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Date d'expiration de l'abonnement"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Boutique active"
+    },
+    "total_orders": {
+      "type": "number",
+      "default": 0,
+      "description": "Nombre total de commandes"
+    },
+    "total_revenue": {
+      "type": "number",
+      "default": 0,
+      "description": "Chiffre d'affaires total"
+    },
+    "currency": {
+      "type": "string",
+      "default": "XOF",
+      "description": "Devise"
+    },
+    "theme_color": {
+      "type": "string",
+      "default": "#25D366",
+      "description": "Couleur th\u00e8me de la boutique"
+    }
+  },
+  "required": [
+    "name",
+    "slug",
+    "whatsapp_number"
+  ]
+}

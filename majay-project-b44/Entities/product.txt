@@ -1,0 +1,83 @@
+{
+  "name": "Product",
+  "type": "object",
+  "properties": {
+    "store_id": {
+      "type": "string",
+      "description": "ID de la boutique"
+    },
+    "name": {
+      "type": "string",
+      "description": "Nom du produit"
+    },
+    "slug": {
+      "type": "string",
+      "description": "URL unique du produit"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description d\u00e9taill\u00e9e"
+    },
+    "price": {
+      "type": "number",
+      "description": "Prix de vente"
+    },
+    "compare_price": {
+      "type": "number",
+      "description": "Prix barr\u00e9 (ancien prix)"
+    },
+    "currency": {
+      "type": "string",
+      "default": "XOF",
+      "description": "Devise"
+    },
+    "images": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "URLs des images"
+    },
+    "category": {
+      "type": "string",
+      "description": "Cat\u00e9gorie du produit"
+    },
+    "stock": {
+      "type": "number",
+      "default": 99,
+      "description": "Quantit\u00e9 en stock"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Produit visible"
+    },
+    "views_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Nombre de vues"
+    },
+    "cart_adds_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Ajouts au panier"
+    },
+    "orders_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Nombre de commandes"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Tags pour la recherche"
+    }
+  },
+  "required": [
+    "store_id",
+    "name",
+    "price"
+  ]
+}

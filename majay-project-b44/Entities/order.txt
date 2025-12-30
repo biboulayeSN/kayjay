@@ -1,0 +1,113 @@
+{
+  "name": "Order",
+  "type": "object",
+  "properties": {
+    "store_id": {
+      "type": "string",
+      "description": "ID de la boutique"
+    },
+    "order_number": {
+      "type": "string",
+      "description": "Num\u00e9ro de commande unique"
+    },
+    "customer_id": {
+      "type": "string",
+      "description": "ID du client"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Nom du client"
+    },
+    "customer_phone": {
+      "type": "string",
+      "description": "T\u00e9l\u00e9phone du client"
+    },
+    "customer_address": {
+      "type": "string",
+      "description": "Adresse de livraison"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "product_name": {
+            "type": "string"
+          },
+          "product_image": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        }
+      },
+      "description": "Articles command\u00e9s"
+    },
+    "subtotal": {
+      "type": "number",
+      "description": "Sous-total"
+    },
+    "delivery_fee": {
+      "type": "number",
+      "default": 0,
+      "description": "Frais de livraison"
+    },
+    "total": {
+      "type": "number",
+      "description": "Total \u00e0 payer"
+    },
+    "currency": {
+      "type": "string",
+      "default": "XOF"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "confirmed",
+        "preparing",
+        "ready",
+        "delivered",
+        "cancelled"
+      ],
+      "default": "pending",
+      "description": "Statut de la commande"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "whatsapp",
+        "telegram",
+        "direct"
+      ],
+      "default": "whatsapp",
+      "description": "Canal de vente"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notes du client"
+    },
+    "delivered_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date de livraison"
+    }
+  },
+  "required": [
+    "store_id",
+    "customer_name",
+    "customer_phone",
+    "items",
+    "total"
+  ]
+}

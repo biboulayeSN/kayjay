@@ -1,0 +1,371 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ShoppingCart, X, Minus, Plus, MessageCircle, Send } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { base44 } from '@/api/base44Client';
+
+export default function FloatingCart({ 
+  items = [], 
+  onRemoveItem, 
+  onUpdateQuantity,
+  onCheckout,
+  store,
+  currency = "XOF"
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [lastAddedImage, setLastAddedImage] = useState(null);
+  const [customerPhone, setCustomerPhone] = useState(() => {
+    // Récupérer le numéro depuis localStorage
+    return localStorage.getItem('majay_customer_phone') || '';
+  });
+  const [showPhoneInput, setShowPhoneInput] = useState(false);
+
+  const total = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  // Sauvegarder le numéro dans localStorage
+  useEffect(() => {
+    if (customerPhone) {
+      localStorage.setItem('majay_customer_phone', customerPhone);
+    }
+  }, [customerPhone]);
+
+  // Quand un nouvel item est ajouté, afficher sa miniature
+  useEffect(() => {
+    if (items.length > 0) {
+      const lastItem = items[items.length - 1];
+      setLastAddedImage(lastItem.images?.[0] || lastItem.image);
+      
+      const timer = setTimeout(() => setLastAddedImage(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [items.length]);
+
+  const formatPrice = (price) => {
+    return new Intl.NumberFormat('fr-FR').format(price);
+  };
+
+  const generateWhatsAppMessage = (reference) => {
+    let message = `🛒 *Nouvelle commande depuis ${store?.name || 'votre boutique'}*\n\n`;
+    message += `📦 *Articles:*\n`;
+    
+    items.forEach(item => {
+      message += `• ${item.name} x${item.quantity} - ${formatPrice(item.price * item.quantity)} ${currency}\n`;
+    });
+    
+    message += `\n💰 *Total: ${formatPrice(total)} ${currency}*\n`;
+    message += `📱 *Client: ${customerPhone}*\n`;
+    message += `🔖 *Ref: ${reference}*\n\n`;
+    message += `Merci de confirmer ma commande 🙏`;
+    
+    return encodeURIComponent(message);
+  };
+
+  const handleCheckoutClick = (channel) => {
+    // Si pas de numéro, afficher le formulaire
+    if (!customerPhone || customerPhone.length < 8) {
+      setShowPhoneInput(true);
+      return;
+    }
+    
+    // Sinon procéder au checkout
+    if (channel === 'whatsapp') {
+      handleWhatsAppCheckout();
+    } else {
+      handleTelegramCheckout();
+    }
+  };
+
+  const handleWhatsAppCheckout = async () => {
+    const reference = `MAJAY-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`.toUpperCase();
+    
+    // Log commande AVANT redirection
+    try {
+      await base44.entities.OrderLog.create({
+        store_id: store.id,
+        customer_phone: customerPhone,
+        items: items.map(item => ({
+          product_id: item.id,
+          product_name: item.name,
+          quantity: item.quantity,
+          unit_price: item.price
+        })),
+        total_price: total,
+        currency: currency,
+        channel: 'whatsapp',
+        reference: reference,
+        status: 'initiated'
+      });
+    } catch (error) {
+      console.error('Erreur log:', error);
+    }
+    
+    const phone = store?.whatsapp_number?.replace(/[^0-9]/g, '');
+    const message = generateWhatsAppMessage(reference);
+    window.open(`https://wa.me/${phone}?text=${message}`, '_blank');
+    onCheckout?.('whatsapp');
+    setIsOpen(false);
+  };
+
+  const handleTelegramCheckout = async () => {
+    const reference = `MAJAY-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`.toUpperCase();
+    
+    try {
+      await base44.entities.OrderLog.create({
+        store_id: store.id,
+        customer_phone: customerPhone,
+        items: items.map(item => ({
+          product_id: item.id,
+          product_name: item.name,
+          quantity: item.quantity,
+          unit_price: item.price
+        })),
+        total_price: total,
+        currency: currency,
+        channel: 'telegram',
+        reference: reference,
+        status: 'initiated'
+      });
+    } catch (error) {
+      console.error('Erreur log:', error);
+    }
+    
+    const username = store?.telegram_username?.replace('@', '');
+    const message = generateWhatsAppMessage(reference);
+    window.open(`https://t.me/${username}?text=${message}`, '_blank');
+    onCheckout?.('telegram');
+    setIsOpen(false);
+  };
+
+  // Ne rien rendre si le panier est vide
+  if (items.length === 0) {
+    return null;
+  }
+
+  return (
+    <>
+      {/* Floating Button */}
+      <motion.button
+        initial={{ scale: 0, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0, opacity: 0 }}
+        whileTap={{ scale: 0.9 }}
+        onClick={() => setIsOpen(true)}
+        className="fixed bottom-6 right-6 z-40 bg-[#25D366] text-white p-4 rounded-2xl shadow-2xl shadow-green-300/50 flex items-center gap-3"
+      >
+        <div className="relative">
+          <ShoppingCart className="w-6 h-6" />
+          <span className="absolute -top-2 -right-2 w-5 h-5 bg-white text-[#25D366] text-xs font-bold rounded-full flex items-center justify-center">
+            {itemCount}
+          </span>
+        </div>
+        
+        {/* Last Added Thumbnail */}
+        <AnimatePresence>
+          {lastAddedImage && (
+            <motion.div
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 'auto', opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              className="overflow-hidden"
+            >
+              <img 
+                src={lastAddedImage} 
+                alt="" 
+                className="w-8 h-8 rounded-lg object-cover border-2 border-white/50"
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <span className="font-semibold text-sm whitespace-nowrap">
+          {formatPrice(total)} {currency}
+        </span>
+      </motion.button>
+
+      {/* Cart Panel */}
+      <AnimatePresence>
+        {isOpen && (
+          <>
+            {/* Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsOpen(false)}
+              className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm"
+            />
+
+            {/* Panel */}
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white shadow-2xl flex flex-col"
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between p-6 border-b border-gray-100">
+                <div>
+                  <h2 className="text-xl font-bold text-[#1A1A1A]">Mon Panier</h2>
+                  <p className="text-sm text-gray-500">{itemCount} article{itemCount > 1 ? 's' : ''}</p>
+                </div>
+                <button 
+                  onClick={() => setIsOpen(false)}
+                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
+                >
+                  <X className="w-5 h-5 text-gray-500" />
+                </button>
+              </div>
+
+              {/* Items */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                {items.map((item) => (
+                  <motion.div
+                    key={item.id}
+                    layout
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: -100 }}
+                    className="flex gap-4 p-4 bg-gray-50 rounded-2xl"
+                  >
+                    <img 
+                      src={item.images?.[0] || item.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=100'}
+                      alt={item.name}
+                      className="w-20 h-20 rounded-xl object-cover"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-[#1A1A1A] truncate">{item.name}</h3>
+                      <p className="text-[#25D366] font-bold mt-1">
+                        {formatPrice(item.price)} {currency}
+                      </p>
+                      
+                      {/* Quantity Controls */}
+                      <div className="flex items-center gap-3 mt-3">
+                        <button
+                          onClick={() => onUpdateQuantity?.(item.id, item.quantity - 1)}
+                          className="w-8 h-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors"
+                        >
+                          <Minus className="w-4 h-4 text-gray-600" />
+                        </button>
+                        <span className="font-semibold text-[#1A1A1A] w-8 text-center">
+                          {item.quantity}
+                        </span>
+                        <button
+                          onClick={() => onUpdateQuantity?.(item.id, item.quantity + 1)}
+                          className="w-8 h-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors"
+                        >
+                          <Plus className="w-4 h-4 text-gray-600" />
+                        </button>
+                        
+                        <button
+                          onClick={() => onRemoveItem?.(item.id)}
+                          className="ml-auto p-2 text-gray-400 hover:text-red-500 transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+
+              {/* Footer */}
+              <div className="border-t border-gray-100 p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">Total</span>
+                  <span className="text-2xl font-bold text-[#1A1A1A]">
+                    {formatPrice(total)} <span className="text-sm font-normal text-gray-500">{currency}</span>
+                  </span>
+                </div>
+
+                {/* Phone Input */}
+                <AnimatePresence>
+                  {showPhoneInput ? (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="space-y-3"
+                    >
+                      <label className="text-sm font-medium text-gray-700">
+                        Votre numéro de téléphone
+                      </label>
+                      <input
+                        type="tel"
+                        value={customerPhone}
+                        onChange={(e) => setCustomerPhone(e.target.value)}
+                        placeholder="+221 77 123 45 67"
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#25D366]/30 focus:border-[#25D366] transition-all"
+                        autoFocus
+                      />
+                      <button
+                        onClick={() => {
+                          if (customerPhone.length >= 8) {
+                            setShowPhoneInput(false);
+                          }
+                        }}
+                        disabled={customerPhone.length < 8}
+                        className="w-full py-3 bg-[#25D366] text-white font-semibold rounded-xl hover:bg-[#1DA851] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      >
+                        Valider
+                      </button>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                    >
+                      {customerPhone && (
+                        <div className="flex items-center justify-between text-sm bg-gray-50 rounded-xl p-3">
+                          <span className="text-gray-600">📱 {customerPhone}</span>
+                          <button
+                            onClick={() => setShowPhoneInput(true)}
+                            className="text-[#25D366] font-medium"
+                          >
+                            Modifier
+                          </button>
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Checkout Buttons */}
+                {!showPhoneInput && (
+                  <div className="grid grid-cols-2 gap-3">
+                    {store?.whatsapp_number && (
+                      <motion.button
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => handleCheckoutClick('whatsapp')}
+                        className="flex items-center justify-center gap-2 py-4 bg-[#25D366] text-white font-semibold rounded-2xl hover:bg-[#1DA851] transition-colors"
+                      >
+                        <MessageCircle className="w-5 h-5" />
+                        WhatsApp
+                      </motion.button>
+                    )}
+                    
+                    {store?.telegram_username && (
+                      <motion.button
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => handleCheckoutClick('telegram')}
+                        className="flex items-center justify-center gap-2 py-4 bg-[#0088cc] text-white font-semibold rounded-2xl hover:bg-[#0077b5] transition-colors"
+                      >
+                        <Send className="w-5 h-5" />
+                        Telegram
+                      </motion.button>
+                    )}
+                  </div>
+                )}
+
+                <p className="text-center text-xs text-gray-400">
+                  Vous serez redirigé vers la messagerie du vendeur
+                </p>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
