@@ -1,0 +1,53 @@
+# ============================================================================
+# CLOUDFLARE PAGES & WORKERS CONFIGURATION
+# ============================================================================
+# For Next.js deployment on Cloudflare Pages with Workers Functions
+
+name = "majay-vendor-dashboard"
+type = "javascript"
+account_id = ""  # Set via `wrangler login` or CF_ACCOUNT_ID env var
+
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ============================================================================
+# BUILD CONFIGURATION FOR NEXT.JS
+# ============================================================================
+[build]
+command = "npm run build"
+cwd = "./"
+watch_paths = ["app/**/*.{ts,tsx}", "lib/**/*.ts", "components/**/*.tsx"]
+
+# R2 Bucket Bindings
+[[r2_buckets]]
+binding = "MAJAY_BUCKET"
+bucket_name = "majay-storage"
+preview_bucket_name = "majay-storage-preview"
+
+# ============================================================================
+# ENVIRONMENT VARIABLES
+# ============================================================================
+[env.production.vars]
+NEXT_PUBLIC_SUPABASE_URL = ""
+NEXT_PUBLIC_APP_NAME = "Majay"
+NODE_ENV = "production"
+ENVIRONMENT = "production"
+
+[env.staging.vars]
+NEXT_PUBLIC_SUPABASE_URL = ""
+NEXT_PUBLIC_APP_NAME = "Majay"
+NODE_ENV = "development"
+ENVIRONMENT = "staging"
+
+# ============================================================================
+# CLOUDFLARE PAGES SETTINGS
+# ============================================================================
+# Routes handled by API functions
+[[routes]]
+pattern = "*/api/*"
+zone_name = "majay.com"
+
+# Custom domain
+[[routes]]
+pattern = "app.majay.com/*"
+zone_name = "majay.com"
